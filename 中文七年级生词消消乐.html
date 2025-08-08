@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>中文七年级生词消消乐</title>
+    <style>
+        /* --- 基础与字体设置 --- */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Nunito:wght@700&display=swap');
+
+        :root {
+            --sky-blue-light: #a7e0ff;
+            --sky-blue-dark: #69c0ff;
+            --bubble-pink: rgba(255, 183, 197, 0.9);
+            --bubble-yellow: rgba(255, 246, 183, 0.9);
+            --bubble-green: rgba(183, 255, 197, 0.9);
+            --bubble-purple: rgba(220, 183, 255, 0.9);
+            --highlight-color: #ffdd57;
+            --font-family: 'Nunito', 'Noto Sans SC', sans-serif;
+            --text-color: #2c3e50;
+            --white-color: #ffffff;
+            --success-color: #27ae60;
+            --start-btn-bg: #ff7675;
+            --start-btn-hover: #d63031;
+            --selected-color: #48dbfb;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            font-family: var(--font-family);
+            overflow: hidden;
+            background: linear-gradient(to bottom, var(--sky-blue-light), var(--sky-blue-dark));
+            color: var(--text-color);
+            user-select: none;
+            font-weight: 700;
+        }
+
+        /* --- 背景云朵动画 --- */
+        .cloud { position: absolute; background: var(--white-color); border-radius: 50%; opacity: 0.8; filter: blur(2px); animation: moveClouds 80s linear infinite; }
+        .cloud:before, .cloud:after { content: ''; position: absolute; background: var(--white-color); border-radius: 50%; }
+        .cloud1 { width: 200px; height: 60px; top: 10%; left: -250px; }
+        .cloud1:before { width: 100px; height: 100px; top: -50px; left: 40px; }
+        .cloud1:after { width: 140px; height: 120px; top: -60px; right: 20px; }
+        .cloud2 { width: 250px; height: 80px; top: 25%; left: -300px; animation-duration: 60s; animation-delay: -20s; }
+        .cloud2:before { width: 120px; height: 120px; top: -60px; left: 50px; }
+        .cloud2:after { width: 160px; height: 140px; top: -70px; right: 30px; }
+        .cloud3 { width: 180px; height: 50px; top: 60%; left: -200px; animation-duration: 100s; animation-delay: -40s; }
+        .cloud3:before { width: 90px; height: 90px; top: -40px; left: 30px; }
+        .cloud3:after { width: 120px; height: 100px; top: -50px; right: 20px; }
+        @keyframes moveClouds { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 300px)); } }
+
+        /* --- 整体布局 --- */
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 1.5vh 2vw;
+            box-sizing: border-box;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* --- 控制区 --- */
+        .controls-area {
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 20px;
+            padding: 1vh 2vw;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            backdrop-filter: blur(5px);
+            margin-bottom: 1.5vh;
+            flex-shrink: 0;
+        }
+        
+        .title {
+            text-align: center;
+            font-size: clamp(1.5em, 4vmin, 2.2em);
+            color: var(--start-btn-hover);
+            margin: 0 0 1vh 0;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+        }
+
+        #unit-selection-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 1vh;
+        }
+
+        #unit-selection-container label {
+            display: flex;
+            align-items: center;
+            background: var(--white-color);
+            padding: 0.8vh 1.5vw;
+            font-size: clamp(0.8em, 2vmin, 1em);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        #unit-selection-container input { margin-right: 8px; width: 1.8vmin; height: 1.8vmin; }
+        
+        #custom-list-container {
+            padding: 1vh;
+        }
+        #custom-list-textarea {
+            width: 100%;
+            height: 80px;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            font-size: clamp(0.8em, 2vmin, 1em);
+            box-sizing: border-box;
+        }
+
+
+        .game-info { 
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 10px;
+        }
+        .progress-container { justify-self: start; }
+        .start-button-wrapper { justify-self: center; }
+        .timer-container { justify-self: end; }
+        
+        .progress-container, .timer-container { font-size: clamp(0.8em, 2.2vmin, 1.1em); }
+        .progress-bar { width: 20vw; max-width: 150px; height: 2.2vmin; min-height: 18px; background: #e0e0e0; border-radius: 10px; overflow: hidden; display: inline-block; margin-left: 10px; vertical-align: middle; }
+        .progress-bar-inner { width: 0%; height: 100%; background: var(--success-color); border-radius: 10px; transition: width 0.5s ease; }
+
+        .start-button {
+            padding: 1vh 3vw;
+            font-size: clamp(1em, 2.5vmin, 1.3em);
+            border: none; border-radius: 15px; background: var(--start-btn-bg); color: var(--white-color); cursor: pointer;
+            transition: all 0.3s ease; box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+        }
+        .start-button:hover { background: var(--start-btn-hover); transform: translateY(-2px); }
+        .start-button:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        /* --- 游戏区 --- */
+        .game-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 0;
+        }
+
+        .bubbles-container {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 1.2vmin;
+            padding: 1.2vmin;
+            width: 100%;
+            box-sizing: border-box;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 20px;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1) inset;
+            flex-grow: 1;
+            min-height: 0;
+        }
+
+        .bubble {
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(12px, 3.5vmin, 28px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.15);
+            animation: float 6s ease-in-out infinite;
+            overflow: hidden;
+            padding: 5px;
+            text-align: center;
+        }
+
+        .bubble:nth-child(4n+1) { background-color: var(--bubble-pink); animation-delay: 0s; }
+        .bubble:nth-child(4n+2) { background-color: var(--bubble-yellow); animation-delay: -1.5s; }
+        .bubble:nth-child(4n+3) { background-color: var(--bubble-green); animation-delay: -3s; }
+        .bubble:nth-child(4n) { background-color: var(--bubble-purple); animation-delay: -4.5s; }
+        
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-5px); } 100% { transform: translateY(0px); } }
+        
+        .bubble.selected {
+            transform: scale(1.1);
+            box-shadow: 0 0 25px var(--selected-color);
+            border: 4px solid var(--selected-color);
+        }
+        
+        .bubble.pop {
+            animation: pop-out 0.5s forwards;
+            pointer-events: none;
+        }
+        @keyframes pop-out {
+            0% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; visibility: hidden; }
+        }
+
+        .bubble.wrong { animation: shake 0.4s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+        /* --- 结束弹窗 --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; visibility: hidden; opacity: 0; transition: opacity 0.5s ease, visibility 0.5s ease; }
+        .modal-overlay.show { visibility: visible; opacity: 1; }
+        .modal-content { background: var(--white-color); padding: 40px; border-radius: 25px; text-align: center; transform: scale(0.7); transition: transform 0.5s ease; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .modal-overlay.show .modal-content { transform: scale(1); }
+        .modal-content h2 { font-size: 2.5em; color: var(--success-color); margin-top: 0; margin-bottom: 20px; }
+        .modal-content p { font-size: 1.5em; margin-bottom: 30px; }
+
+        /* --- 烟花效果 --- */
+        .firework { position: absolute; width: 4px; height: 4px; background: #fff; border-radius: 50%; opacity: 1; animation: firework-explode 1s forwards; }
+        @keyframes firework-explode { to { transform: translate(var(--x), var(--y)) scale(1.5); opacity: 0; } }
+
+        /* --- 响应式设计 --- */
+        @media (orientation: portrait) {
+            .bubbles-container {
+                grid-template-columns: repeat(4, 1fr);
+                grid-template-rows: repeat(6, 1fr);
+            }
+            .bubble {
+                font-size: clamp(14px, 4vmin, 32px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景云朵 -->
+    <div class="cloud cloud1"></div>
+    <div class="cloud cloud2"></div>
+    <div class="cloud cloud3"></div>
+
+    <div class="game-container">
+        <!-- 控制区 -->
+        <div class="controls-area">
+            <h1 class="title">中文七年级生词消消乐 🎈</h1>
+            <div id="unit-selection-container">
+                <label><input type="checkbox" name="unit" value="lesson11"> 第十一课</label>
+                <label><input type="checkbox" name="unit" value="lesson1"> 第一课</label>
+                <label><input type="checkbox" name="unit" value="lesson2"> 第二课</label>
+                <label><input type="checkbox" name="unit" value="lesson3"> 第三课</label>
+                <label><input type="checkbox" name="unit" value="lesson4"> 第四课</label>
+                <label><input type="checkbox" name="unit" value="lesson6"> 第六课</label>
+                <label><input type="checkbox" name="unit" value="lesson7"> 第七课</label>
+                <label><input type="checkbox" name="unit" value="lesson8"> 第八课</label>
+                <label><input type="checkbox" name="unit" value="custom" id="custom-checkbox"> 自定义</label>
+            </div>
+            <div id="custom-list-container" style="display: none;">
+                <textarea id="custom-list-textarea" placeholder="请输入生字和英文，每行一对，用空格隔开。例如:&#10;我 I&#10;你 you"></textarea>
+            </div>
+            <div class="game-info">
+                <div class="progress-container">
+                    <span>进度:</span>
+                    <div class="progress-bar"><div class="progress-bar-inner"></div></div>
+                </div>
+                <div class="start-button-wrapper">
+                    <button class="start-button" id="startButton" disabled>开始游戏</button>
+                </div>
+                <div class="timer-container">
+                    <span>时间:</span>
+                    <span id="timer">0s</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 游戏区 -->
+        <div class="game-area">
+            <div class="bubbles-container" id="bubblesContainer">
+                <!-- 泡泡会由JS动态生成在这里 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏结束弹窗 -->
+    <div class="modal-overlay" id="winModal">
+        <div class="modal-content">
+            <h2 id="winMessage">🎉 恭喜你！🎉</h2>
+            <p id="winTime"></p>
+            <button class="start-button" id="playAgainButton">再玩一次</button>
+        </div>
+    </div>
+
+    <!-- 引入Tone.js用于音效 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- DOM 元素获取 ---
+            const startButton = document.getElementById('startButton');
+            const playAgainButton = document.getElementById('playAgainButton');
+            const bubblesContainer = document.getElementById('bubblesContainer');
+            const timerEl = document.getElementById('timer');
+            const progressBarInner = document.querySelector('.progress-bar-inner');
+            const winModal = document.getElementById('winModal');
+            const unitCheckboxes = document.querySelectorAll('input[name="unit"]');
+            const customCheckbox = document.getElementById('custom-checkbox');
+            const customListContainer = document.getElementById('custom-list-container');
+            const customListTextarea = document.getElementById('custom-list-textarea');
+
+            // --- 生词数据（仅保留汉字和英文） ---
+            const wordLists = {
+                lesson11: [
+                    {char: "食物", pinyin: "food"},
+                    {char: "三明治", pinyin: "sandwich"},
+                    {char: "汉堡包", pinyin: "hamburger"},
+                    {char: "热狗", pinyin: "hotdog"},
+                    {char: "牛奶", pinyin: "milk"},
+                    {char: "冰淇淋", pinyin: "ice cream"},
+                    {char: "果汁", pinyin: "juice"},
+                    {char: "可口可乐", pinyin: "Coca Cola"},
+                    {char: "雪碧", pinyin: "sprite"},
+                    {char: "麦当劳", pinyin: "McDonald's"},
+                    {char: "肯德基", pinyin: "KFC"},
+                    {char: "吃", pinyin: "to eat"},
+                    {char: "喝", pinyin: "to drink"},
+                    {char: "饿", pinyin: "hungry"},
+                    {char: "渴", pinyin: "thirsty"},
+                    {char: "想", pinyin: "would like to"},
+                    {char: "点儿", pinyin: "a little，a bit"},
+                    {char: "东西", pinyin: "thing"},
+                    {char: "吃点儿东西", pinyin: "get/have something to eat"},
+                    {char: "古老肉", pinyin: "sweet and sour pork"},
+                    {char: "柠檬鸡片", pinyin: "lemon chicken"},
+                    {char: "春卷", pinyin: "spring rolls"},
+                    {char: "炸虾片", pinyin: "prawn crackers"},
+                    {char: "饭", pinyin: "meal, cooked rice"},
+                    {char: "米饭", pinyin: "cooked rice"},
+                    {char: "炒饭", pinyin: "fried rice"},
+                    {char: "包子", pinyin: "steam bun"},
+                    {char: "饺子", pinyin: "dumpling"},
+                    {char: "面条", pinyin: "noodle"},
+                    {char: "菜", pinyin: "(meal) dish; vegetable"},
+                    {char: "做", pinyin: "to do, to make, to cook"},
+                    {char: "真的啊", pinyin: "really!"},
+                    {char: "全家都", pinyin: "the whole family all"},
+                    {char: "拿", pinyin: "to take; to hold; to get"},
+                    {char: "筷子", pinyin: "chopsticks"},
+                    {char: "可是", pinyin: "but"},
+                    {char: "看", pinyin: "to read, to see, to watch, to look at"},
+                    {char: "到", pinyin: "to go to; to arrive"},
+                    {char: "吃饭", pinyin: "to have a meal"},
+                    {char: "太好了", pinyin: "that's great"},
+                    {char: "别客气", pinyin: "not at all, you're welcome"},
+                    {char: "饣", pinyin: "food"},
+                    {char: "口", pinyin: "mouth"},
+                    {char: "心", pinyin: "heart"},
+                    {char: "氵", pinyin: "water"},
+                    {char: "艹", pinyin: "grass,plant"}
+                ],
+                lesson1: [
+                    {char: "今天", pinyin: "today"},
+                    {char: "年", pinyin: "year"},
+                    {char: "月", pinyin: "month; the moon"},
+                    {char: "日", pinyin: "formal word for date; day; the sun"},
+                    {char: "号", pinyin: "date; number"},
+                    {char: "阳历", pinyin: "solar calendar"},
+                    {char: "阴历", pinyin: "lunar calendar"},
+                    {char: "中秋节", pinyin: "Mid-Autumn Festival"},
+                    {char: "春节", pinyin: "the Spring Festival"},
+                    {char: "星期", pinyin: "week"},
+                    {char: "周", pinyin: "week"},
+                    {char: "周一", pinyin: "Monday"},
+                    {char: "周二", pinyin: "Tuesday"},
+                    {char: "周三", pinyin: "Wednesday"},
+                    {char: "周四", pinyin: "Thursday"},
+                    {char: "周五", pinyin: "Friday"},
+                    {char: "周六", pinyin: "Saturday"},
+                    {char: "周日", pinyin: "Sunday"},
+                    {char: "昨天", pinyin: "yesterday"},
+                    {char: "前天", pinyin: "the day before yesterday"},
+                    {char: "明天", pinyin: "tomorrow"},
+                    {char: "后天", pinyin: "day after tomorrow"},
+                    {char: "大前天", pinyin: "three days ago"},
+                    {char: "大后天", pinyin: "three days from today"},
+                    {char: "两天前", pinyin: "2 days ago"},
+                    {char: "两天后", pinyin: "in two days"},
+                    {char: "咦", pinyin: "why! huh!"},
+                    {char: "好了好了", pinyin: "that's enough"},
+                    {char: "对", pinyin: "correct"},
+                    {char: "错", pinyin: "wrong, incorrect"},
+                    {char: "没错", pinyin: "right, not wrong"},
+                    {char: "上（个）星期", pinyin: "last week"},
+                    {char: "上周", pinyin: "Last week"},
+                    {char: "这（个）星期", pinyin: "this week"},
+                    {char: "这周", pinyin: "This week"},
+                    {char: "下（个）星期", pinyin: "next week"},
+                    {char: "下周", pinyin: "Next week"},
+                    {char: "上个月", pinyin: "Last Month"},
+                    {char: "这个月", pinyin: "This Month"},
+                    {char: "下个月", pinyin: "Next Month"},
+                    {char: "前年", pinyin: "the year before last"},
+                    {char: "去年", pinyin: "last year"},
+                    {char: "今年", pinyin: "this year"},
+                    {char: "明年", pinyin: "next year"},
+                    {char: "后年", pinyin: "year after next year"},
+                    {char: "祝", pinyin: "to wish"},
+                    {char: "生日", pinyin: "birthday"},
+                    {char: "快乐", pinyin: "happy"},
+                    {char: "生", pinyin: "to be born / to give birth / life / to grow"},
+                    {char: "时候", pinyin: "time; moment"},
+                    {char: "什么时候", pinyin: "when"},
+                    {char: "哪年", pinyin: "which year"},
+                    {char: "是......的", pinyin: "Used for emphasis"},
+                    {char: "来", pinyin: "to come"},
+                    {char: "请", pinyin: "to ask / to invite / please"},
+                    {char: "蛋糕", pinyin: "cake"},
+                    {char: "月", pinyin: "moon"},
+                    {char: "忄", pinyin: "heart"},
+                    {char: "日", pinyin: "sun, clear"},
+                    {char: "口", pinyin: "mouth"},
+                    {char: "礻", pinyin: "to show, to notify"},
+                    {char: "又", pinyin: "right hand; again, also"},
+                    {char: "钅", pinyin: "metal，gold"}
+                ],
+                lesson2: [
+                    {char: "钟", pinyin: "clock"},
+                    {char: "时间", pinyin: "time"},
+                    {char: "现在", pinyin: "now, at present"},
+                    {char: "分钟", pinyin: "minute"},
+                    {char: "小时", pinyin: "hour"},
+                    {char: "点", pinyin: "o'clock; dot"},
+                    {char: "了", pinyin: "indicate that the time is late"},
+                    {char: "分", pinyin: "minute"},
+                    {char: "半", pinyin: "half"},
+                    {char: "刻", pinyin: "a quarter (of an hour)"},
+                    {char: "秒", pinyin: "second (of time)"},
+                    {char: "快", pinyin: "almost"},
+                    {char: "快......了", pinyin: "almost..."},
+                    {char: "差", pinyin: "to be short of; lack"},
+                    {char: "早上", pinyin: "(early) morning"},
+                    {char: "上午", pinyin: "morning"},
+                    {char: "中午", pinyin: "midday, noon"},
+                    {char: "下午", pinyin: "afternoon"},
+                    {char: "晚上", pinyin: "evening, night"},
+                    {char: "在", pinyin: "indicates an action in progress; at, in, on"},
+                    {char: "做", pinyin: "to do, to make"},
+                    {char: "下棋", pinyin: "to play chess"},
+                    {char: "喝茶", pinyin: "drink tea"},
+                    {char: "听音乐", pinyin: "listen to music"},
+                    {char: "唱歌", pinyin: "to sing, singing"},
+                    {char: "写字", pinyin: "write characters"},
+                    {char: "做功课/做作业", pinyin: "to do homework"},
+                    {char: "看书", pinyin: "to read books"},
+                    {char: "跳舞", pinyin: "to dance"},
+                    {char: "打", pinyin: "to dial; to play"},
+                    {char: "打电话", pinyin: "to make a phone call"},
+                    {char: "吃饭", pinyin: "to have a meal"},
+                    {char: "早饭", pinyin: "breakfast"},
+                    {char: "午饭", pinyin: "lunch"},
+                    {char: "晚饭", pinyin: "dinner"},
+                    {char: "起床", pinyin: "to get up, to get out of bed"},
+                    {char: "上学", pinyin: "to go to school / to attend school"},
+                    {char: "放学", pinyin: "to finish classes; release from the school"},
+                    {char: "回家", pinyin: "to go home"},
+                    {char: "睡觉", pinyin: "to sleep"},
+                    {char: "亻", pinyin: "standing person"},
+                    {char: "冖", pinyin: "bare roof"},
+                    {char: "宀", pinyin: "roof with chimney"},
+                    {char: "目", pinyin: "eye"},
+                    {char: "日", pinyin: "sun, clear"},
+                    {char: "灬", pinyin: "fire"}
+                ],
+                lesson3: [
+                    {char: "面", pinyin: "suffix after location word"},
+                    {char: "边", pinyin: "suffix after location words"},
+                    {char: "上面", pinyin: "on top of, above"},
+                    {char: "下面", pinyin: "under, below"},
+                    {char: "里面", pinyin: "inside"},
+                    {char: "外面", pinyin: "outside"},
+                    {char: "前面", pinyin: "front"},
+                    {char: "后面", pinyin: "behind"},
+                    {char: "左边", pinyin: "left"},
+                    {char: "右边", pinyin: "right (location)"},
+                    {char: "中间", pinyin: "middle"},
+                    {char: "在", pinyin: "at, in, on; indicating an action in progress"},
+                    {char: "哪儿/哪里", pinyin: "[oral] / where"},
+                    {char: "房子", pinyin: "house; building"},
+                    {char: "车", pinyin: "car, vehicle"},
+                    {char: "家人", pinyin: "family members"},
+                    {char: "桌子", pinyin: "desk"},
+                    {char: "椅子", pinyin: "chair"},
+                    {char: "床", pinyin: "bed"},
+                    {char: "电脑", pinyin: "computer"},
+                    {char: "电视", pinyin: "TV"},
+                    {char: "电视机", pinyin: "television set"},
+                    {char: "手机", pinyin: "cell phone"},
+                    {char: "沙发", pinyin: "sofa"},
+                    {char: "电冰箱", pinyin: "refrigerator"},
+                    {char: "洗衣机", pinyin: "washing machine"},
+                    {char: "游泳池", pinyin: "swimming pool"},
+                    {char: "楼房", pinyin: "multi-story building"},
+                    {char: "平房", pinyin: "single-story building"},
+                    {char: "公寓", pinyin: "apartment"},
+                    {char: "房间", pinyin: "room, bedroom"},
+                    {char: "间", pinyin: "room; measure word for room"},
+                    {char: "卧室", pinyin: "bedroom"},
+                    {char: "呢", pinyin: "(a question word) how about"},
+                    {char: "楼", pinyin: "storied building; floor"},
+                    {char: "楼上", pinyin: "upstairs"},
+                    {char: "楼下", pinyin: "downstairs"},
+                    {char: "厅", pinyin: "hall"},
+                    {char: "客厅", pinyin: "living room"},
+                    {char: "饭厅", pinyin: "dining room"},
+                    {char: "厨房", pinyin: "kitchen"},
+                    {char: "洗衣房", pinyin: "laundry room"},
+                    {char: "车库", pinyin: "garage"},
+                    {char: "厕所", pinyin: "restroom"},
+                    {char: "浴室", pinyin: "bathroom, shower room"},
+                    {char: "卫生间", pinyin: "restroom/bathroon"},
+                    {char: "书房", pinyin: "study"},
+                    {char: "还", pinyin: "also / still"},
+                    {char: "还有", pinyin: "also, in addition"},
+                    {char: "早", pinyin: "morning, early"},
+                    {char: "晚", pinyin: "late, evening"},
+                    {char: "打太极拳", pinyin: "to practice/do tai chi"}
+                ],
+                lesson4: [
+                    {char: "颜色", pinyin: "color"},
+                    {char: "彩色", pinyin: "multi-colored"},
+                    {char: "红色", pinyin: "red"},
+                    {char: "绿色", pinyin: "green"},
+                    {char: "白色", pinyin: "white"},
+                    {char: "黑色", pinyin: "black"},
+                    {char: "蓝色", pinyin: "blue"},
+                    {char: "黄色", pinyin: "yellow"},
+                    {char: "灰色", pinyin: "grey"},
+                    {char: "紫色", pinyin: "purple"},
+                    {char: "橙色", pinyin: "orange"},
+                    {char: "棕色", pinyin: "brown"},
+                    {char: "穿", pinyin: "to wear (clothes, shoes, socks)"},
+                    {char: "戴", pinyin: "to wear (accessories)"},
+                    {char: "衣服", pinyin: "clothes, clothing"},
+                    {char: "黄", pinyin: "yellow; surname"},
+                    {char: "西装", pinyin: "western-style suit"},
+                    {char: "连衣裙", pinyin: "woman's dress"},
+                    {char: "衬衫", pinyin: "shirt"},
+                    {char: "裤子", pinyin: "trousers; pants"},
+                    {char: "旗袍", pinyin: "a close-fitting dress with a high neck and a slit skirt"},
+                    {char: "汉服", pinyin: "Traditional Han Chinese clothing"},
+                    {char: "T恤衫", pinyin: "T-shirt"},
+                    {char: "棉袄", pinyin: "cotton-padded coat"},
+                    {char: "毛衣", pinyin: "sweater"},
+                    {char: "裙子", pinyin: "skirt"},
+                    {char: "外套", pinyin: "coat"},
+                    {char: "长袖", pinyin: "long-sleeved"},
+                    {char: "短袖", pinyin: "short-sleeved"},
+                    {char: "长裤", pinyin: "long pants"},
+                    {char: "短裤", pinyin: "shorts"},
+                    {char: "中裤", pinyin: "capris"},
+                    {char: "热裤", pinyin: "hot pants"},
+                    {char: "内裤", pinyin: "underwear"},
+                    {char: "先生", pinyin: "Mr.; husband"},
+                    {char: "太太", pinyin: "Mrs; wife"},
+                    {char: "小姐", pinyin: "Miss; young lady"},
+                    {char: "件", pinyin: "measure word for clothes, affairs"},
+                    {char: "条", pinyin: "a measure word for long narrow objects"},
+                    {char: "百货商店", pinyin: "department store"},
+                    {char: "打折", pinyin: "to sell at a discount; to give a discount"},
+                    {char: "买", pinyin: "to buy"},
+                    {char: "多", pinyin: "many / much / a lot of / numerous / multi-"},
+                    {char: "怎么样", pinyin: "how? / how about? / how was it? / how are things?"},
+                    {char: "太......了", pinyin: "too, excessively"},
+                    {char: "长", pinyin: "long"},
+                    {char: "短", pinyin: "short (length)"},
+                    {char: "肥", pinyin: "loose-fitting (clothing); fat"},
+                    {char: "瘦", pinyin: "tight-fitting (clothing); thin"},
+                    {char: "起来", pinyin: "indicating impressions; used as an opinion after a verb"},
+                    {char: "舒服", pinyin: "comfortable"},
+                    {char: "漂亮", pinyin: "pretty; beautiful; nice"},
+                    {char: "该", pinyin: "should; ought to"},
+                    {char: "好看", pinyin: "good-looking"},
+                    {char: "时髦", pinyin: "fashion, fashionable"},
+                    {char: "挺", pinyin: "[oral] very"},
+                    {char: "月", pinyin: "moon；body related"},
+                    {char: "穴", pinyin: "cave; hole"},
+                    {char: "心", pinyin: "heart"},
+                    {char: "纟", pinyin: "silk; fabric"},
+                    {char: "灬", pinyin: "fire"},
+                    {char: "艹", pinyin: "grass；plant"}
+                ],
+                lesson6: [
+                    {char: "水果", pinyin: "fruit"},
+                    {char: "香蕉", pinyin: "banana"},
+                    {char: "草莓", pinyin: "strawberry"},
+                    {char: "龙眼", pinyin: "longan"},
+                    {char: "荔枝", pinyin: "lychee"},
+                    {char: "菠萝", pinyin: "pineapple"},
+                    {char: "西瓜", pinyin: "watermelon"},
+                    {char: "葡萄", pinyin: "grape"},
+                    {char: "橘子", pinyin: "orange"},
+                    {char: "桃子", pinyin: "peach"},
+                    {char: "苹果", pinyin: "apple"},
+                    {char: "买", pinyin: "to buy"},
+                    {char: "买东西", pinyin: "shopping"},
+                    {char: "商店", pinyin: "shop"},
+                    {char: "店员", pinyin: "store clerk"},
+                    {char: "顾客", pinyin: "customer"},
+                    {char: "本", pinyin: "measure word for book/dictionary"},
+                    {char: "字典", pinyin: "dictionary"},
+                    {char: "地图", pinyin: "map"},
+                    {char: "多少", pinyin: "how much, how many"},
+                    {char: "钱", pinyin: "money"},
+                    {char: "元", pinyin: "formal （measure word unit for ）Chinese dollar"},
+                    {char: "块", pinyin: "(oral) （measure word unit for） Chinese dollar"},
+                    {char: "角", pinyin: "formal （Measure word unit for） Chinese 10 cents; dime"},
+                    {char: "毛", pinyin: "(oral) （Measure word unit for） Chinese 10 cents; dime"},
+                    {char: "分", pinyin: "（Measure word unit for） Chinese 1 cent; penny"},
+                    {char: "半", pinyin: "half (50 cents)"},
+                    {char: "一共", pinyin: "all together"},
+                    {char: "给", pinyin: "to give"},
+                    {char: "找", pinyin: "to give change"},
+                    {char: "您", pinyin: "you (in respectful form)"},
+                    {char: "找钱", pinyin: "give exchange"},
+                    {char: "付钱", pinyin: "pay money"},
+                    {char: "市场", pinyin: "market"},
+                    {char: "超市", pinyin: "supermarket, grocery store"},
+                    {char: "怎么", pinyin: "how"},
+                    {char: "卖", pinyin: "to sell"},
+                    {char: "斤", pinyin: "a unit of weight = 0.5 kilograms"},
+                    {char: "甜", pinyin: "sweet"},
+                    {char: "酸", pinyin: "sour"},
+                    {char: "非常", pinyin: "very; extremely; highly"},
+                    {char: "要", pinyin: "to want"},
+                    {char: "一点儿", pinyin: "a little, a bit"},
+                    {char: "一点儿都不酸", pinyin: "not sour at all"},
+                    {char: "贵", pinyin: "expensive"},
+                    {char: "便宜", pinyin: "cheap; inexpensive"},
+                    {char: "更", pinyin: "even, even more"},
+                    {char: "中号", pinyin: "medium size"},
+                    {char: "小号", pinyin: "small size"},
+                    {char: "还是", pinyin: "still"},
+                    {char: "服装店", pinyin: "clothing store"},
+                    {char: "百货商店", pinyin: "department store"},
+                    {char: "宠物店", pinyin: "pet shop"},
+                    {char: "饭店", pinyin: "restaurant / hotel"}
+                ],
+                lesson7: [
+                    {char: "打电话", pinyin: "to make a phone call"},
+                    {char: "喂", pinyin: "(telephone \"hey\" or \"hello\")"},
+                    {char: "请问", pinyin: "May I ask..."},
+                    {char: "请", pinyin: "to ask / to invite / please (do sth) / to treat"},
+                    {char: "您", pinyin: "you (polite form)"},
+                    {char: "哪位", pinyin: "which one (person)"},
+                    {char: "位", pinyin: "a polite measure word for people"},
+                    {char: "在家", pinyin: "to be at home"},
+                    {char: "事", pinyin: "thing, business; matter"},
+                    {char: "有事", pinyin: "have (something) on; have business (to handle)"},
+                    {char: "出去", pinyin: "to go out"},
+                    {char: "回来", pinyin: "to come back"},
+                    {char: "什么时候", pinyin: "when"},
+                    {char: "时候", pinyin: "time; moment"},
+                    {char: "左右", pinyin: "around, approximately"},
+                    {char: "那", pinyin: "in that case; then"},
+                    {char: "再/再打来", pinyin: "again/ call again"},
+                    {char: "叔叔", pinyin: "a form of address for a man about the age of one's father's age; father's younger brother"},
+                    {char: "......时", pinyin: "when"},
+                    {char: "号码", pinyin: "number"},
+                    {char: "找", pinyin: "look for, seek / give change"},
+                    {char: "等一会儿", pinyin: "wait a moment; in a moment"},
+                    {char: "马上", pinyin: "at once / right away / immediately/ something is about to happen"},
+                    {char: "刚", pinyin: "just; only a short while ago"},
+                    {char: "空", pinyin: "free time, spare time"},
+                    {char: "中国城", pinyin: "Chinatown"},
+                    {char: "一块儿", pinyin: "together"},
+                    {char: "接", pinyin: "to meet, to pick (someone) up"},
+                    {char: "可以", pinyin: "can / may / possible / able to"},
+                    {char: "行", pinyin: "all right, O.K."},
+                    {char: "想", pinyin: "would like to"},
+                    {char: "讠", pinyin: "speech"},
+                    {char: "心", pinyin: "heart"},
+                    {char: "扌", pinyin: "hand, hand actions"},
+                    {char: "穴", pinyin: "cave, hole"},
+                    {char: "日", pinyin: "sun, clear"},
+                    {char: "亻", pinyin: "standing person"},
+                    {char: "囗", pinyin: "enclosure"}
+                ],
+                lesson8: [
+                    {char: "服务员/服务生", pinyin: "waiter/waitress"},
+                    {char: "顾客", pinyin: "customer"},
+                    {char: "欢迎光临", pinyin: "welcome to your gracious presence"},
+                    {char: "饭馆", pinyin: "restaurant"},
+                    {char: "菜单", pinyin: "menu"},
+                    {char: "点菜", pinyin: "to order food"},
+                    {char: "古老肉", pinyin: "sweet and sour pork"},
+                    {char: "麻婆豆腐", pinyin: "hot and spicy tofu"},
+                    {char: "狮子头", pinyin: "fried meatballs"},
+                    {char: "炒青菜", pinyin: "stir-fried bok choy"},
+                    {char: "酸辣汤", pinyin: "hot and sour soup"},
+                    {char: "米饭", pinyin: "(cooked) rice"},
+                    {char: "汽水", pinyin: "soda / pop"},
+                    {char: "饮料", pinyin: "beverage"},
+                    {char: "不错", pinyin: "not bad; pretty good"},
+                    {char: "来1", pinyin: "is going to do something"},
+                    {char: "来2", pinyin: "bring (us/me)"},
+                    {char: "盘", pinyin: "[a measure word for dish] plate"},
+                    {char: "碗", pinyin: "[a measure word for rice or soup] bowl"},
+                    {char: "对了", pinyin: "by the way"},
+                    {char: "放", pinyin: "to put; to let off, to let go"},
+                    {char: "味精", pinyin: "MSG"},
+                    {char: "没问题", pinyin: "no problems"},
+                    {char: "还是", pinyin: "or (used when asking a question)"},
+                    {char: "马上", pinyin: "at once / right away / immediately"},
+                    {char: "家", pinyin: "(measure word for families and commercial establishments)"},
+                    {char: "小菜一碟", pinyin: "very easy"},
+                    {char: "开门七件事", pinyin: "Seven Daily Necessities"},
+                    {char: "客气", pinyin: "courteous"},
+                    {char: "平常", pinyin: "usually, ordinarily"},
+                    {char: "常/常常", pinyin: "often"},
+                    {char: "因为", pinyin: "because"},
+                    {char: "所以", pinyin: "therefore; as a result; so"},
+                    {char: "到", pinyin: "to go to; to arrive"},
+                    {char: "餐", pinyin: "meal，food"},
+                    {char: "茶", pinyin: "tea"},
+                    {char: "叔叔", pinyin: "a form of address for a man about the age of one's father's age"},
+                    {char: "阿姨", pinyin: "a form of address for a woman of about one's mother's age"},
+                    {char: "这是我同学。", pinyin: "This is my classmate."},
+                    {char: "坐", pinyin: "to sit"},
+                    {char: "请喝茶", pinyin: "Please drink tea."},
+                    {char: "你想喝点儿什么？", pinyin: "What would you like to drink?"},
+                    {char: "吃饭了", pinyin: "It's time to eat"},
+                    {char: "没什么菜", pinyin: "not much food"},
+                    {char: "自己", pinyin: "self"},
+                    {char: "你自己来", pinyin: "help yourself"},
+                    {char: "别", pinyin: "don't"},
+                    {char: "别客气", pinyin: "Don't be so polite"},
+                    {char: "多吃一点儿。", pinyin: "eat a little bit more."},
+                    {char: "我吃很多了。", pinyin: "I've eaten a lot."},
+                    {char: "您太客气了。", pinyin: "You are too courteous."},
+                    {char: "讠", pinyin: "speech"},
+                    {char: "土", pinyin: "earth；soil"},
+                    {char: "阝（右边）", pinyin: "city"},
+                    {char: "火", pinyin: "fire"},
+                    {char: "宀", pinyin: "roof with chimney"},
+                    {char: "彳", pinyin: "walk slowly; step"},
+                    {char: "囗", pinyin: "enclosure"},
+                    {char: "艹", pinyin: "grass，plant"}
+                ]
+            };
+
+            // --- 音效合成器 ---
+            let synth;
+            const correctSound = () => { if (synth) synth.triggerAttackRelease('C5', '8n', Tone.now()); };
+            const wrongSound = () => { if (synth) synth.triggerAttackRelease('G3', '8n', Tone.now()); };
+            const popSound = () => { if(Tone && Tone.MembraneSynth){ const popSynth = new Tone.MembraneSynth().toDestination(); popSynth.triggerAttackRelease('C2', '8n', Tone.now()); } };
+
+            // --- 游戏状态变量 ---
+            let gameState = { isGameRunning: false, timerId: null, seconds: 0, firstSelection: null, totalPairs: 0, foundPairs: 0 };
+
+            // --- 事件监听 ---
+            startButton.addEventListener('click', startGame);
+            playAgainButton.addEventListener('click', startGame);
+            bubblesContainer.addEventListener('click', handleBubbleClick);
+            unitCheckboxes.forEach(checkbox => checkbox.addEventListener('change', checkStartButtonState));
+            customListTextarea.addEventListener('input', checkStartButtonState);
+
+
+            function checkStartButtonState() {
+                const anyUnitChecked = Array.from(unitCheckboxes).some(cb => cb.checked && cb.value !== 'custom');
+                const customChecked = customCheckbox.checked;
+                customListContainer.style.display = customChecked ? 'block' : 'none';
+
+                if (customChecked) {
+                    startButton.disabled = parseCustomList(customListTextarea.value).length === 0;
+                } else {
+                    startButton.disabled = !anyUnitChecked;
+                }
+            }
+
+
+            // --- 核心功能函数 ---
+            function startGame() {
+                // 初始化音效
+                if (!synth && typeof Tone !== 'undefined') { 
+                    try { 
+                        synth = new Tone.PolySynth(Tone.FMSynth).toDestination();
+                    } catch (e) { 
+                        console.error("Tone.js could not be initialized.", e); 
+                    } 
+                }
+
+                // 重置游戏状态
+                if (gameState.timerId) clearInterval(gameState.timerId);
+                gameState = { ...gameState, isGameRunning: true, seconds: 0, foundPairs: 0, firstSelection: null };
+                bubblesContainer.innerHTML = '';
+                winModal.classList.remove('show');
+                timerEl.textContent = '0s';
+
+                // 获取生字列表
+                let wordList = getWordList();
+                if (wordList.length < 12) {
+                    alert('所选课的生词不足12对，请选择更多课或在自定义中添加！');
+                    return;
+                }
+
+                // 准备游戏数据
+                const gamePairs = shuffleArray(wordList).slice(0, 12);
+                gameState.totalPairs = gamePairs.length;
+                let allBubblesData = [];
+                gamePairs.forEach((pair, index) => {
+                    allBubblesData.push({ value: pair.char, type: 'char', pairId: index });
+                    allBubblesData.push({ value: pair.pinyin, type: 'pinyin', pairId: index });
+                });
+                
+                // 创建泡泡并开始计时
+                shuffleArray(allBubblesData).forEach(data => createBubble(data));
+                updateProgress();
+                gameState.timerId = setInterval(updateTimer, 1000);
+            }
+            
+            function getWordList() {
+                let combinedList = [];
+                unitCheckboxes.forEach(checkbox => {
+                    if (checkbox.checked && checkbox.value !== 'custom') {
+                        combinedList = combinedList.concat(wordLists[checkbox.value] || []);
+                    }
+                });
+
+                if (customCheckbox.checked) {
+                    combinedList = combinedList.concat(parseCustomList(customListTextarea.value));
+                }
+                // 去重
+                return combinedList.filter((item, index, self) => 
+                    index === self.findIndex((t) => (
+                        t.char === item.char && t.pinyin === item.pinyin
+                    ))
+                );
+            }
+
+            function parseCustomList(text) {
+                return text.split('\n')
+                           .map(line => line.trim())
+                           .filter(line => line)
+                           .map(line => {
+                               const parts = line.split(/\s+/);
+                               if (parts.length >= 2) {
+                                   return { char: parts[0], pinyin: parts[1] };
+                               }
+                               return null;
+                           })
+                           .filter(item => item);
+            }
+
+
+            function handleBubbleClick(e) {
+                if (!gameState.isGameRunning) return;
+                const clickedBubble = e.target.closest('.bubble');
+                if (!clickedBubble || clickedBubble.classList.contains('pop')) return;
+
+                if (gameState.firstSelection === clickedBubble) {
+                    clickedBubble.classList.remove('selected');
+                    gameState.firstSelection = null;
+                    return;
+                }
+
+                if (!gameState.firstSelection) {
+                    gameState.firstSelection = clickedBubble;
+                    clickedBubble.classList.add('selected');
+                } else {
+                    const first = gameState.firstSelection.dataset;
+                    const second = clickedBubble.dataset;
+
+                    if (first.pairId === second.pairId && first.type !== second.type) {
+                        correctSound();
+                        popSound();
+                        gameState.firstSelection.classList.add('pop');
+                        clickedBubble.classList.add('pop');
+                        gameState.foundPairs++;
+                        updateProgress();
+                        if (gameState.foundPairs === gameState.totalPairs) {
+                            endGame();
+                        }
+                    } else {
+                        wrongSound();
+                        gameState.firstSelection.classList.add('wrong');
+                        clickedBubble.classList.add('wrong');
+                        setTimeout(() => {
+                            gameState.firstSelection.classList.remove('wrong');
+                            clickedBubble.classList.remove('wrong');
+                        }, 400);
+                    }
+                    gameState.firstSelection.classList.remove('selected');
+                    gameState.firstSelection = null;
+                }
+            }
+
+            function endGame() {
+                clearInterval(gameState.timerId);
+                gameState.isGameRunning = false;
+                document.getElementById('winMessage').textContent = '🎉 太棒啦！全部完成！ 🎉';
+                document.getElementById('winTime').textContent = `用时: ${gameState.seconds} 秒`;
+                winModal.classList.add('show');
+                for (let i = 0; i < 30; i++) createFirework();
+            }
+
+            function createBubble(data) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                bubble.textContent = data.value;
+                bubble.dataset.value = data.value;
+                bubble.dataset.type = data.type;
+                bubble.dataset.pairId = data.pairId;
+                bubblesContainer.appendChild(bubble);
+            }
+
+            function updateTimer() {
+                gameState.seconds++;
+                timerEl.textContent = `${gameState.seconds}s`;
+            }
+            
+            function updateProgress() {
+                const percentage = gameState.totalPairs > 0 ? (gameState.foundPairs / gameState.totalPairs) * 100 : 0;
+                progressBarInner.style.width = `${percentage}%`;
+            }
+
+            function createFirework() {
+                const firework = document.createElement('div');
+                firework.className = 'firework';
+                const modalContent = winModal.querySelector('.modal-content');
+                modalContent.appendChild(firework);
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.random() * 150 + 50;
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle) * radius;
+                firework.style.setProperty('--x', `${x}px`);
+                firework.style.setProperty('--y', `${y}px`);
+                firework.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                const startX = modalContent.offsetWidth / 2;
+                const startY = modalContent.offsetHeight / 2;
+                firework.style.left = `${startX}px`;
+                firework.style.top = `${startY}px`;
+                setTimeout(() => firework.remove(), 1000);
+            }
+
+            function shuffleArray(array) {
+                let currentIndex = array.length, randomIndex;
+                while (currentIndex != 0) {
+                    randomIndex = Math.floor(Math.random() * currentIndex);
+                    currentIndex--;
+                    [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+                }
+                return array;
+            }
+        });
+    </script>
+</body>
+</html>
